@@ -33,10 +33,12 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #stats #killsName{background:none;padding:0}
 #equipPics{display:flex}
 #equipPics img{height:34px}
-#boxBadge{background:var(--red);color:#fff;border-radius:9px;padding:2px 9px;font-size:14px}
+#boxBadge,#craftBadge{background:var(--red);color:#fff;border-radius:9px;padding:2px 9px;font-size:14px}
 .go{display:flex;gap:12px;flex:none}
 .where{display:grid;align-content:center;text-align:left;line-height:1.25;background:var(--teal);color:#fff;border-color:#fff}
 .start{background:var(--red);color:#fff;border-color:#fff;font-size:40px;padding:10px 38px;border-radius:20px}
+
+#note{position:absolute;top:0;left:50%;transform:translateX(-50%);background:var(--teal);color:#fff;border-radius:0 0 14px 14px;padding:6px 18px;z-index:1;white-space:nowrap}
 
 /* 게임 화면 */
 #game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -125,6 +127,33 @@ fieldset button{box-shadow:none;padding:6px 13px}
 input,textarea{font:inherit;font-size:18px;border:var(--line);border-radius:12px;padding:9px 13px;width:100%;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 textarea{font:16px/1.35 monospace;height:84px;word-break:break-all}
 
+/* 재료로 만들기, 튜토리얼, 모드 */
+.parts{display:flex;flex-wrap:wrap;gap:6px}
+.parts span{display:flex;align-items:center;gap:3px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:1px 8px 1px 3px;font-size:16px}
+.parts img{width:26px;height:26px}
+.parts .lack{background:#eadfca;color:#9a2a17}
+.mine{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.tip{background:var(--yel);border:var(--line);border-radius:12px;padding:8px 14px}
+article.can{background:#fff3b8;box-shadow:0 0 0 5px var(--yel);animation:glow 1.1s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 9px #ffb52e}}
+article .parts{margin-top:auto}
+.lesson{background:var(--teal);color:#fff;border-radius:18px;min-height:150px;padding:16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center}
+.lesson>img,.lesson>span>img{width:60px;height:60px;object-fit:contain}
+.lesson>span{display:grid;justify-items:center}
+.lesson .gunp{width:150px;height:76px}
+.lesson>i{font-style:normal;font-size:34px}
+.lesson .parts{color:var(--ink)}
+.dots{display:flex;gap:7px;justify-content:center}
+.dots u{width:12px;height:12px;border-radius:50%;background:#dccfae}
+.dots .on{background:var(--red)}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.modes.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.modes button{display:grid;justify-items:center;align-content:start;gap:6px;padding:16px 12px;line-height:1.35}
+.modes img{height:84px;max-width:100%;object-fit:contain}
+.modes b{font-size:22px}
+.modes button[aria-pressed=true]{background:var(--yel);color:var(--ink)}
+@media(max-width:640px){.modes,.modes.three{grid-template-columns:minmax(0,1fr);gap:10px}.modes button{grid-template-columns:110px 1fr;justify-items:start;text-align:left;padding:8px 12px;gap:0 12px}.modes img{height:auto;width:110px;grid-row:1/3;align-self:center}.modes b{font-size:20px;align-self:end}}
+
 /* 맵, 상자, 설정 */
 .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .maps button{display:grid;align-content:start;text-align:left;gap:3px;padding:9px;font-size:15px;line-height:1.3}
@@ -185,7 +214,7 @@ dd{margin:0}
 .dock{min-height:0;padding:10px 16px;flex-direction:row;align-items:center}
 .dock nav{display:flex;flex-wrap:nowrap}
 .dock nav button{min-height:46px}
-#boxBadge,#equipPics{display:none}
+#boxBadge,#craftBadge,#equipPics{display:none}
 .dock nav{gap:7px}
 .dock nav button{padding:6px 10px}
 #poster{height:calc(100% - 70px)}
@@ -198,6 +227,10 @@ dd{margin:0}
 .card{padding:8px;gap:3px;justify-items:center;grid-template-columns:none;text-align:center}
 .card>img{width:48px;height:48px;grid-row:auto}
 .card>:not(img){grid-column:auto}
+.lesson{min-height:0;padding:10px;flex-wrap:nowrap}
+.lesson>img,.lesson>span>img{width:46px;height:46px}
+#sheet:has(>.lesson){padding:14px 18px;gap:8px}
+#sheet:has(>.lesson) h2{font-size:26px}
 #sheet.clear{padding:6px;gap:8px}
 #sheet.clear h2{font-size:28px}
 }

@@ -19,6 +19,7 @@ G.World = class {
     this.cur = 0;
     this.skills = {}; this.evo = {}; this.gt = {}; this.lv = 1; this.xp = 0; this.pending = 1; this.first = true; this.choices = null; this.rerolls = 1;
     this.enemies = []; this.bullets = []; this.ebullets = []; this.items = []; this.zones = []; this.booms = []; this.beams = []; this.drones = [];
+    this.parts = Object.fromEntries(Object.keys(G.PARTS).map(k => [k, 0]));
     this.kills = 0; this.dealt = 0; this.spawnAcc = 0; this.mark = 0; this.boss = null; this.over = null; this.orbA = 0;
     this.hash = Array.from({ length: N * N }, () => []);
     this.flow = new Int16Array(N * N); this.flowT = 0; this.nid = 1;
@@ -106,6 +107,7 @@ G.World = class {
     this.look = G.ARENAS[kind]; this.tiles = G.buildArena(kind); this.findFree();
     this.enemies = []; for (const l of [this.bullets, this.ebullets, this.zones, this.booms, this.beams]) l.length = 0;
     p.x = SIZE / 2 - 3.5 * CELL; p.y = SIZE / 2; p.vx = p.vy = p.air = p.z = 0; p.inv = 2; for (const q of this.drones) { q.x = p.x; q.y = p.y; }
+    for (const i of this.items) if (i.k in this.parts) this.parts[i.k]++;
     this.items = this.items.filter(i => i.k === 'chest' || i.k === 'heart'); this.items.forEach((i, n) => { i.x = p.x + (n % 5 - 2) * 60; i.y = p.y + 90; });
     const b = { id: this.nid++, type: 'boss', kind, x: SIZE / 2 + 3 * CELL, y: SIZE / 2, r: k.r, hp, max: hp, speed: k.speed, dmg: k.dmg * this.diff.dmg, xp: 0, fly: true, kx: 0, ky: 0, slow: 0, stun: 0, hit: 0, orb: 0, cd: 2, look: 0, a: 0, mode: 'walk', mt: 2.4, n: 0, pop: .6 };
     this.enemies.push(b); this.boss = b; this.rehash(); this.calcFlow(); this.emit('boss', b.x, b.y, { text: k.name });
@@ -165,8 +167,9 @@ G.World = class {
   kill(e, quiet) {
     if (e.dead) return; e.dead = true; this.emit('die', e.x, e.y, { r: e.r, k: e.type });
     if (quiet) return; this.kills++;
-    if (e.type === 'boss') { this.over = 'win'; this.emit('win', e.x, e.y); return; }
+    if (e.type === 'boss') { for (const k in G.PART_BOSS) this.parts[k] += G.PART_BOSS[k]; this.over = 'win'; this.emit('win', e.x, e.y); return; }
     const n = e.elite ? 5 : 1; for (let i = 0; i < n; i++) this.drop('gem', e.x + (this.R() - .5) * 30 * (n > 1 ? 3 : 1), e.y + (this.R() - .5) * 30 * (n > 1 ? 3 : 1), e.elite ? 4 : e.xp);
+    for (let i = e.elite ? 3 : this.R() < G.PART_DROP[e.type] ? 1 : 0; i > 0; i--) this.drop(G.rollPart(this.R), e.x + (this.R() - .5) * 60, e.y + (this.R() - .5) * 60);
     if (e.elite) this.drop('chest', e.x, e.y);
     else { const r = this.R(); if (r < .015) this.drop('heart', e.x, e.y); else if (r < .0185) this.drop('magnet', e.x, e.y); else if (r < .022) this.drop('nuke', e.x, e.y); }
   }
@@ -268,9 +271,9 @@ G.World = class {
   stepItems(dt) {
     const p = this.p, R = this.st.magnet;
     for (const i of this.items) {
-      const dx = p.x - i.x, dy = p.y - i.y, d = hyp(dx, dy) || 1; if (!i.pull && d < (i.k === 'gem' ? R : Math.min(R, 60))) i.pull = 260;
+      const dx = p.x - i.x, dy = p.y - i.y, d = hyp(dx, dy) || 1; if (!i.pull && d < (i.k === 'gem' || i.k in this.parts ? R : Math.min(R, 60))) i.pull = 260;
       if (i.pull) { i.pull += 1100 * dt; const s = Math.min(d, i.pull * dt); i.x += dx / d * s; i.y += dy / d * s; }
-      if (d < p.r + 14) { i.dead = true; if (i.k === 'gem') { this.gain(i.v); this.emit('gem', i.x, i.y); } else { this.emit(i.k, i.x, i.y); if (i.k === 'heart') p.hp = Math.min(this.st.maxhp, p.hp + 30); if (i.k === 'magnet') for (const o of this.items) if (o.k === 'gem') o.pull = Math.max(o.pull, 420); if (i.k === 'nuke') for (const e of this.enemies) if (hyp(e.x - p.x, e.y - p.y) < 720) this.hurt(e, e.type === 'boss' || e.elite ? 350 : 9999); if (i.k === 'chest') this.openChest(); } }
+      if (d < p.r + 14) { i.dead = true; if (i.k === 'gem') { this.gain(i.v); this.emit('gem', i.x, i.y); } else if (i.k in this.parts) { this.parts[i.k]++; this.emit('part', i.x, i.y, { text: G.PARTS[i.k].name }); } else { this.emit(i.k, i.x, i.y); if (i.k === 'heart') p.hp = Math.min(this.st.maxhp, p.hp + 30); if (i.k === 'magnet') for (const o of this.items) if (o.k === 'gem' || o.k in this.parts) o.pull = Math.max(o.pull, 420); if (i.k === 'nuke') for (const e of this.enemies) if (hyp(e.x - p.x, e.y - p.y) < 720) this.hurt(e, e.type === 'boss' || e.elite ? 350 : 9999); if (i.k === 'chest') this.openChest(); } }
     }
   }
   gain(v) { this.xp += v; while (this.xp >= G.xpNeed(this.lv)) { this.xp -= G.xpNeed(this.lv); this.lv++; this.pending++; } }

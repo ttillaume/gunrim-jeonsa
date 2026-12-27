@@ -17,6 +17,7 @@ A.box = box; A.dot = dot; A.poly = poly;
 // ---- 총: 손잡이가 (0,0), 총구가 오른쪽. c = [몸통, 보조, 포인트] ----
 A.muzzle = { pistol: 27, dual: 27, smg: 36, shotgun: 42, ice: 37, sniper: 56, rocket: 42, thunder: 38 };
 for (const k in G.DRAW) A.muzzle[k] = G.DRAW[k].m;
+A.muzzle.saber = 30; A.muzzle.hammer = A.muzzle.spear = 50;
 // 아이가 그린 총: 겉모양을 칠하고 부품과 총구를 다른 색으로 칠한 뒤, 연필 선을 그대로 얹는다
 const drawn = {};
 const doodle = (g, id, [m, d, a]) => {
@@ -25,7 +26,25 @@ const doodle = (g, id, [m, d, a]) => {
   g.save(); g.clip(P.s, 'evenodd'); g.fillStyle = d; g.fill(P.p, 'evenodd'); g.fillStyle = a; g.fillRect(x1 - (x1 - x0) * .1, y0, 20, y1 - y0); g.restore();
   g.fillStyle = INK; g.fill(P.i, 'evenodd');
 };
+const PENCIL = '#fffdf5', METAL = { k: '#3b3640', g: '#9aa5b1', h: 'rgba(255,255,255,.42)', s: 'rgba(25,12,25,.3)' }, paths = {};
+const clean = (g, id, [m, d, a]) => { // 깔끔하게 다시 그린 총 (guns.js)
+  const col = { ...METAL, m, d, a }; g.lineJoin = g.lineCap = 'round';
+  for (const [c, x, y, w, h, r] of G.CLEAN[id]) {
+    const l = c === 'h' || c === 's' ? 0 : 2.3, f = col[c] || null;
+    if (x === 'o') dot(g, y, w, h, f, l);
+    else if (typeof x === 'string') { const p = paths[x] || (paths[x] = new Path2D(x)); if (f) { g.fillStyle = f; g.fill(p); } g.lineWidth = f ? l : 2.8; g.strokeStyle = INK; if (l) g.stroke(p); }
+    else if (Array.isArray(x)) { const p = []; for (let i = 0; i < x.length; i += 2) p.push([x[i], x[i + 1]]); poly(g, p, f, l); }
+    else box(g, x, y, w, h, r ?? .8, f, l);
+  }
+};
+const bounds = {}; // 총 그림의 실제 크기 [왼쪽, 위, 오른쪽, 아래]
+const fit = (id, pencil) => bounds[id + !!pencil] ||= (() => {
+  if (pencil || !G.CLEAN[id]) return G.DRAW[id].b; const X = [], Y = [];
+  for (const [, x, y, w, h] of G.CLEAN[id]) if (x === 'o') { X.push(y - h, y + h); Y.push(w - h, w + h); } else if (typeof x === 'number') { X.push(x, x + w); Y.push(y, y + h); } else (Array.isArray(x) ? x : x.match(/-?[\d.]+/g).map(Number)).forEach((v, i) => (i % 2 ? Y : X).push(v));
+  return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+})();
 A.gun = (g, shape, c) => {
+  if (G.CLEAN[shape] && !(G.DRAW[shape] && c[0] === PENCIL)) return clean(g, shape, c);
   if (G.DRAW[shape] && shape !== 'dual') return doodle(g, shape, c);
   const [m, d, a] = c; g.lineJoin = 'round';
   switch (shape) {
@@ -38,10 +57,11 @@ A.gun = (g, shape, c) => {
     case 'thunder': poly(g, [[-3, 0], [6, 0], [3, 13], [-6, 13]], d); box(g, -10, -9, 30, 12, 5, m); poly(g, [[19, -10], [38, -9], [30, -5], [30, -1], [38, 3], [19, 4]], d); dot(g, 35, -3, 4, a, 2); poly(g, [[4, -8], [-2, -2], [3, -2], [0, 3], [9, -4], [4, -4]], a, 1.2); break;
   }
 };
-A.colors = (id, save) => id === 'custom' ? [save.custom.color, '#3b3247', save.custom.color2] : G.SKINS[id][save.skin[id] || 0].slice(1);
+A.colors = (id, save) => id === 'custom' ? [save.custom.color, '#3b3247', save.custom.color2] : G.blade(id) ? G.blade(id).colors : G.SKINS[id][save.skin[id] || 0].slice(1);
 A.gunPic = (id, save, w = 150, h = 80, skin) => {
-  const c = cv(w * 2, h * 2), g = c.getContext('2d'), k = h / 40; g.scale(2 * k, 2 * k); const col = skin != null ? G.SKINS[id][skin].slice(1) : A.colors(id, save), shape = id === 'custom' ? save.custom.shape : G.gun(id).shape;
-  if (G.DRAW[shape]) { const [x0, y0, x1, y1] = G.DRAW[shape].b, W = w / k, q = Math.min((W - 5) / (x1 - x0), 35 / (y1 - y0), 1.7); g.translate(W / 2, 20); g.scale(q, q); g.translate(-(x0 + x1) / 2, -(y0 + y1) / 2); A.gun(g, shape, col); return c.toDataURL(); }
+  const c = cv(w * 2, h * 2), g = c.getContext('2d'), k = h / 40; g.scale(2 * k, 2 * k); const col = skin != null ? G.SKINS[id][skin].slice(1) : A.colors(id, save), shape = id === 'custom' ? save.custom.shape : G.gun(id)?.shape || id;
+  if (G.blade(id)) { g.translate(w / k / 2, 20); g.rotate(-.35); g.scale(.92, .92); g.translate(id === 'spear' ? -21 : -21, 0); A.gun(g, id, col); return c.toDataURL(); }
+  if (G.DRAW[shape]) { const [x0, y0, x1, y1] = fit(shape, col[0] === PENCIL), W = w / k, q = Math.min((W - 5) / (x1 - x0), 35 / (y1 - y0), 1.7); g.translate(W / 2, 20); g.scale(q, q); g.translate(-(x0 + x1) / 2, -(y0 + y1) / 2); A.gun(g, shape, col); return c.toDataURL(); }
   const m = A.muzzle[shape], back = { sniper: 22, rocket: 23, shotgun: 18, smg: 15, thunder: 10, ice: 9 }[shape] || 6; g.translate(w / k / 2 - (m - back) / 2, 21); if (m + back > w / k - 4) { const q = (w / k - 4) / (m + back); g.scale(q, q); }
   if (id === 'dual') { g.save(); g.translate(-5, -5); A.gun(g, shape, col); g.restore(); g.translate(5, 4); } A.gun(g, shape, col); return c.toDataURL();
 };
@@ -52,7 +72,7 @@ A.hero = (g, x, y, o) => {
   g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round';
   g.fillStyle = 'rgba(30,15,20,.28)'; g.beginPath(); g.ellipse(0, 14, 17, 7, 0, 0, TAU); g.fill();
   g.translate(0, -(o.z || 0) - bob); if (o.blink) g.globalAlpha = .45;
-  const gun = () => { g.save(); const k = o.kick > 0 ? -5 : 0; g.translate(c * (13 + k), 2 + s * (9 + k)); g.rotate(a); if (c < 0) g.scale(1, -1); g.scale(.82, .82); if (o.dual) { g.save(); g.translate(0, -11); A.gun(g, o.shape, o.colors); g.restore(); g.translate(0, 5); } A.gun(g, o.shape, o.colors); dot(g, 1, 3, 5.5, '#ffd9b0', 2.2); if (A.muzzle[o.shape] > 35) dot(g, 17, 3, 5.5, '#ffd9b0', 2.2); g.restore(); };
+  const gun = () => { g.save(); const k = (o.kick > 0 ? -5 : 0) + (o.push || 0); g.translate(c * (13 + k), 2 + s * (9 + k)); g.rotate(a + (o.swing || 0)); if (c < 0) g.scale(1, -1); g.scale(.82, .82); if (o.dual) { g.save(); g.translate(0, -11); A.gun(g, o.shape, o.colors); g.restore(); g.translate(0, 5); } A.gun(g, o.shape, o.colors); dot(g, 1, 3, 5.5, '#ffd9b0', 2.2); if (A.muzzle[o.shape] > 35) dot(g, 17, 3, 5.5, '#ffd9b0', 2.2); g.restore(); };
   dot(g, -7, 13 + step * 4 + bob, 6, '#3a3f58', 2.5, 4.5); dot(g, 7, 13 - step * 4 + bob, 6, '#3a3f58', 2.5, 4.5);
   if (s < -.25) gun();
   if (s > -.3) box(g, -c * 10 - 9, -8, 18, 18, 6, '#2f7f78');           // 가방
@@ -101,6 +121,10 @@ A.item = {
   magnet: A.sprite(34, 34, g => { g.beginPath(); g.arc(0, 0, 8, Math.PI, 0); g.lineTo(8, 10); g.moveTo(-8, 0); g.lineTo(-8, 10); g.lineCap = 'butt'; g.lineWidth = 12; g.strokeStyle = INK; g.stroke(); g.lineWidth = 7; g.strokeStyle = '#e8452c'; g.stroke(); g.fillStyle = '#fff'; g.fillRect(-11.5, 5, 7, 4); g.fillRect(4.5, 5, 7, 4); }),
   nuke: A.sprite(36, 36, g => { dot(g, 0, 2, 11, '#3a3440'); box(g, -4, -13, 8, 6, 2, '#b9c4cd', 2); dot(g, 9, -13, 4, '#ff9a2e', 2); dot(g, -4, -2, 3, '#fff', 0); }),
   chest: A.sprite(56, 50, g => { box(g, -22, -4, 44, 23, 4, '#c9732e'); box(g, -24, -18, 48, 17, 8, '#e8452c'); box(g, -6, -8, 12, 14, 3, '#ffd02e'); }),
+  gear: A.sprite(32, 32, g => { for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * TAU / 8); box(g, -3, -13, 6, 7, 1.5, '#ffb52e', 2); g.restore(); } dot(g, 0, 0, 9, '#ffb52e', 2.2); dot(g, 0, 0, 3.6, '#fff3d0', 2); }),
+  steel: A.sprite(32, 32, g => { poly(g, [[-13, 3], [-5, -9], [13, -9], [6, 3]], '#c3ced8', 2.2); poly(g, [[-13, 3], [6, 3], [6, 9], [-13, 9]], '#7f8c99', 2.2); poly(g, [[6, 3], [13, -9], [13, -3], [6, 9]], '#5f6b78', 2.2); poly(g, [[-6, 0], [0, -7], [3, -7], [-3, 0]], '#fff', 0); }),
+  spring: A.sprite(32, 32, g => { for (const [w, c] of [[6.5, INK], [3, '#7ee08a']]) { g.beginPath(); g.moveTo(-8, 11); for (let i = 0; i < 5; i++) g.lineTo(i % 2 ? -8 : 8, 7 - i * 4.5); g.lineTo(8, -12); g.lineWidth = w; g.strokeStyle = c; g.stroke(); } }),
+  crystal: A.sprite(32, 34, g => { poly(g, [[0, -14], [9, -4], [6, 11], [-6, 11], [-9, -4]], '#a56be0', 2.4); poly(g, [[0, -12], [-7, -4], [-1, -4]], '#e3c8ff', 0); poly(g, [[3, -5], [-3, 3], [1, 3], [-1, 9], [5, 0], [1, 0]], '#ffe14d', 1.4); }),
   coin: A.sprite(28, 28, g => { dot(g, 0, 0, 11, '#ffd02e'); dot(g, 0, 0, 6.5, '#ffe98a', 1.8); }),
 };
 

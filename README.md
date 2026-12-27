@@ -16,8 +16,13 @@
 | 아이가 스케치북에 그린 총 23자루의 선 | `src/drawings.js` |
 | 총소리와 음악 | `src/audio.js` |
 | 로봇 등장 순서, 보스 행동 등 규칙 | `src/world.js` |
+| 칼 모드 (숫자는 `src/data.js`의 `G.BLADES`) | `src/blade.js` |
+| 총 만들기 재료와 필요한 개수 | `src/data.js`의 `G.PART_DROP`, `G.RECIPES` |
+| 깔끔하게 다시 그린 총 | `src/guns.js` |
 | 1:1 대결 규칙과 AI 봇 (숫자는 `src/data.js`의 `G.DUEL`) | `src/duel.js` |
 | 화면 그리기 / 메뉴와 조작 | `src/render.js` / `src/main.js` |
+
+새 버전을 올릴 때는 `src/data.js`의 `G.VERSION`과 `version.json`을 같은 숫자로 올립니다. 게임이 켜질 때 이 숫자를 비교해서 저절로 업데이트합니다.
 
 숫자를 바꾼 뒤에는 검사합니다.
 

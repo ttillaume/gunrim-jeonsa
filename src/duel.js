@@ -67,8 +67,8 @@ G.Duel = class extends Fighter {
   constructor({ level = 'easy', guns = ['pistol'], custom = null, seed = 1, kind = null }) {
     super({ guns, custom, seed, level }); this.duel = true; const R = this.R;
     this.kind = kind ?? (R() * G.ARENAS.length | 0); this.arena(this.kind);
-    // 봇의 총 두 자루는 아무거나. 총마다 세기가 비슷해서 등급은 상관없다
-    const pool = G.GUNS.filter(g => g.id !== 'custom'), pick = () => pool.splice(R() * pool.length | 0, 1)[0].id;
+    // 봇의 총 두 자루는 아무거나 (아주 센 K2는 사람만). 총마다 세기가 비슷해서 등급은 상관없다
+    const pool = G.GUNS.filter(g => g.id !== 'custom' && !g.strong), pick = () => pool.splice(R() * pool.length | 0, 1)[0].id;
     const foe = this.foe = new Fighter({ guns: guns.length > 1 ? [pick(), pick()] : [pick()], seed: seed + 1, level });
     foe.arena(this.kind); foe.other = this; this.other = foe; foe.name = D.names[R() * D.names.length | 0];
     foe.skins = {}; for (const g of foe.guns) foe.skins[g.g.id] = R() * G.SKINS[g.g.id].length | 0;

@@ -29,13 +29,14 @@
   <canvas id="poster" aria-hidden="true"></canvas>
   <h1>군림 전사</h1>
   <p class="by">제작자 손준호</p>
+  <p id="note" role="status" hidden></p>
   <span class="coin top"><i></i><span id="coins">0</span></span>
   <div class="dock">
     <nav>
       <button data-do="guns"><span id="equipPics"></span>총 창고</button>
       <button data-do="box">총 상자<b id="boxBadge" hidden>열 수 있어요</b></button>
-      <button data-do="shop">총 공방</button>
-      <button data-do="duel" class="vs">1:1 대결</button>
+      <button data-do="shop">총 공방<b id="craftBadge" hidden>만들 수 있어요</b></button>
+      <button data-do="modes" class="vs">다른 모드</button>
       <button data-do="help">조작과 설정</button>
     </nav>
     <div class="go">
@@ -61,6 +62,8 @@
 <script src="src/maps.js"></script>
 <script src="src/world.js"></script>
 <script src="src/duel.js"></script>
+<script src="src/blade.js"></script>
+<script src="src/guns.js"></script>
 <script src="src/drawings.js"></script>
 <script src="src/art.js"></script>
 <script src="src/audio.js"></script>

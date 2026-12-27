@@ -1,5 +1,6 @@
 // 게임의 모든 숫자는 이 파일에만 있습니다. 밸런스를 바꿀 때는 여기만 고치면 됩니다.
 var G = globalThis.G = globalThis.G || {};
+G.VERSION = '3.0';
 
 G.STUD = 6;            // 계획서의 사거리 1스터드 = 화면 6픽셀
 G.CELL = 64;           // 맵 한 칸 크기
@@ -19,7 +20,7 @@ G.GRADES = {
   ace:    { name: '맥스', color: '#a56a00' },
 };
 
-// 계획서의 총 5종 + 추가 4종 + 아이가 그린 총 22종. 모든 총이 로봇(체력 100)을 0.9~1.5초에 쓰러뜨립니다.
+// 계획서의 총 5종 + 추가 4종 + 아이가 그린 총 22종. 모든 총이 로봇(체력 100)을 0.9~1.5초에 쓰러뜨립니다. strong이 붙은 K2 두 자루만 아이가 정한 대로 훨씬 셉니다.
 G.GUNS = [
   { id: 'pistol',  name: '권총',      grade: 'common', dmg: 20, gap: .35, mag: 12, reload: 1.0, range: 80,  speed: 900,  shape: 'pistol',  feat: '', info: '누구나 처음부터 가진 믿음직한 총' },
   { id: 'smg',     name: '연사총',    grade: 'common', dmg: 9,  gap: .1,  mag: 30, reload: 1.3, range: 70,  speed: 950,  shape: 'smg',     feat: '', spread: .1, info: '두두두두! 쉬지 않고 계속 나가요' },
@@ -51,8 +52,8 @@ G.GUNS = [
   { id: 'gang',  name: '감시부대 표준소총', grade: 'ultra', dmg: 20, gap: .24, mag: 25, reload: 1.2, range: 90,  speed: 1000, feat: 'pierce', pierce: 1, nade: 5, info: '다섯 발마다 밑에 달린 발사기에서 유탄이 나가요' },
   { id: 'scarl', name: 'SCAR-L 소총',     grade: 'ultra', dmg: 17, gap: .18, mag: 30, reload: 1.2, range: 90,  speed: 1050, feat: 'bounce', also: 'chain', hops: 1, jumps: 1, info: '튕기면서 번개까지 옮겨붙어요' },
   { id: 'ak24',  name: 'SAKO AK24 소총',  grade: 'ultra', dmg: 25, gap: .31, mag: 24, reload: 1.2, range: 105, speed: 1150, feat: 'freeze', also: 'pierce', pierce: 4, knock: 120, info: '눈보라처럼 로봇 5대를 뚫고 얼려요' },
-  { id: 'k2',   name: 'K2 소총 (옛날)',   grade: 'ace', dmg: 34, gap: .46, mag: 20, reload: 1.2, range: 150, speed: 1300, feat: 'homing', also: 'pierce', pierce: 1, info: '멀리서도 쫓아가서 로봇 2대를 꿰뚫어요' },
-  { id: 'k2c1', name: 'K2C1 소총 (현재)', grade: 'ace', dmg: 17, gap: .18, mag: 30, reload: 1.1, range: 95,  speed: 1100, feat: 'homing', nade: 8, info: '로봇을 쫓아가고, 여덟 발마다 유탄까지!' },
+  { id: 'k2',   name: 'K2 소총 (옛날)',   grade: 'ace', dmg: 85, gap: .34, mag: 25, reload: 1, range: 160, speed: 1500, feat: 'homing', also: 'pierce', pierce: 5, strong: true, info: '최강! 멀리서도 쫓아가서 로봇 6대를 꿰뚫어요' },
+  { id: 'k2c1', name: 'K2C1 소총 (현재)', grade: 'ace', dmg: 42, gap: .14, mag: 45, reload: 1, range: 105,  speed: 1200, feat: 'homing', also: 'pierce', pierce: 2, nade: 6, strong: true, info: '최강! 쉬지 않고 쫓아가고, 여섯 발마다 유탄까지!' },
 ];
 for (const g of G.GUNS) g.shape = g.shape || g.id;
 G.gun = id => G.GUNS.find(g => g.id === id);
@@ -90,6 +91,25 @@ G.SKINS = {
 }
 G.skinPrice = (id, i) => G.SKINS[id][i][0] === '연필 그림' ? 0 : G.SKIN_PRICE;
 
+// 총 공방 재료. 로봇을 물리치면 가끔 떨어지고, 이것으로 원하는 총을 직접 만듭니다.
+G.PARTS = {
+  gear:    { name: '톱니바퀴',    w: 50 },
+  steel:   { name: '강철판',      w: 29 },
+  spring:  { name: '스프링',      w: 15 },
+  crystal: { name: '번개 수정',   w: 6 },
+};
+G.PART_DROP = { can: .02, drone: .03, bomb: .035, robot: .05, shooter: .07, tank: .25 }; // 로봇마다 재료가 떨어질 확률. 대장 로봇은 3개
+G.PART_BOSS = { gear: 4, steel: 3, spring: 2, crystal: 2 };
+G.RECIPES = { // 등급별 [톱니바퀴, 강철판, 스프링, 번개 수정]
+  common: [4, 2, 0, 0], rare: [8, 5, 2, 0], epic: [12, 8, 4, 1], legend: [16, 11, 6, 3], myth: [20, 14, 8, 4], secret: [24, 17, 10, 6], ultra: [28, 20, 12, 8], ace: [40, 28, 16, 12],
+};
+G.recipe = id => Object.fromEntries(Object.keys(G.PARTS).map((k, i) => [k, G.RECIPES[G.gun(id).grade][i]]).filter(q => q[1]));
+G.rollPart = R => { let x = R() * 100; for (const [k, p] of Object.entries(G.PARTS)) if ((x -= p.w) < 0) return k; return 'gear'; };
+G.craft = (save, id) => { // 재료가 모자라거나 이미 가진 총이면 아무것도 하지 않는다
+  const g = G.gun(id); if (!g || save.owned.includes(id)) return false; const c = Object.entries(G.recipe(id)); if (c.some(([k, n]) => save.parts[k] < n)) return false;
+  for (const [k, n] of c) save.parts[k] -= n; save.owned.push(id); save.made++; return true;
+};
+
 G.BOX = { name: '총 상자', price: 100, dupe: 30, pity: 30, odds: { common: 60, rare: 25, epic: 12, legend: 3 }, top: 'legend', dry: 'dry' };
 // 신화보다 높은 등급은 여기서만 나옵니다. 위 상자의 확률은 계획서 그대로입니다.
 G.BOX2 = { name: '특급 상자', price: 200, dupe: 60, pity: 10, odds: { myth: 50, secret: 30, ultra: 15, ace: 5 }, top: 'ace', dry: 'dry2' };
@@ -115,11 +135,23 @@ G.BOSSES = [
   { name: '레이저 탑이', hp: 8700, speed: 48, r: 50, dmg: 18 },
 ];
 
+// 칼 모드 (src/blade.js). 처음부터 셋 다 쓸 수 있습니다. reach 닿는 거리, arc 휘두르는 각도, width 찌르는 폭
+G.BLADES = [
+  { id: 'saber',  name: '광선검', dmg: 26, gap: .36, reach: 104, arc: 2.5, knock: 150, block: true, info: '빠르게 베고, 로봇이 쏜 총알을 지워요', colors: ['#4be08a', '#2f3540', '#ffd02e'] },
+  { id: 'hammer', name: '왕망치', dmg: 52, gap: .9, reach: 118, arc: 6.4, knock: 620, stun: .7, info: '쿵! 둘레의 로봇을 한꺼번에 날려 버려요', colors: ['#ff7a2e', '#8a5a3a', '#ffd02e'] },
+  { id: 'spear',  name: '긴 창',  dmg: 50, gap: .44, reach: 180, width: 36, arc: 0, knock: 260, info: '멀리 찔러서 줄 선 로봇을 꿰뚫어요', colors: ['#7fe0f0', '#a5683a', '#e8452c'] },
+];
+G.BLADE_FOE = { hp: 1.5, dmg: 1.6, rate: 1.15 }; // 칼은 한꺼번에 여럿을 베니까 로봇이 더 세다
+G.BLADE_HP = 20;      // 가까이서 싸우니까 체력을 더 준다
+G.BLADE_HEAL = .15;    // 한 대 물리칠 때마다 회복
+G.any = id => G.gun(id) || G.BLADES.find(b => b.id === id);
+
 // 1:1 대결 (src/duel.js). 총 세기는 같고, 체력이 많아서 한 판이 오래갑니다.
 G.DUEL = {
   hp: 420, wins: 2, time: 60, ready: 2, rest: 1.8, // 먼저 2판을 이기면 승리, 한 판 60초
   heartEvery: 14, heal: 90,
   coins: { easy: [25, 10], normal: [40, 15], hard: [60, 20] }, // [이겼을 때, 졌을 때]
+  parts: { easy: 2, normal: 4, hard: 6 }, // 이기면 받는 재료 수 (지면 1개)
   homing: .8, // 따라가는 총알이 꺾는 정도 (모험에서는 8)
   power: { pistol: 1.49, smg: 1.36, dual: 1.27, shotgun: 2.8, ice: 1.39, sniper: 0.9, rocket: 1.41, thunder: 1.03, custom: 1.1, rifle: 1.03, revolver: 1.09, spr15: 1.02, ots14: 1.44, qbu88: 0.93, a9a91: 0.84, howa20: 0.93, sig552: 1, ace32: 1, la84: 0.55, hk433: 0.84, qlu11: 0.87, rpg: 1.02, dzj08: 0.92, vector: 1.16, scorpion: 0.92, m134: 1.34, gang: 0.73, scarl: 0.86, ak24: 0.89, k2: 0.56, k2c1: 0.44 }, // 대결에서만 쓰는 총 세기 보정
   names: ['번개', '호랑이', '감자', '우주', '펭귄', '로켓', '공룡', '젤리'],

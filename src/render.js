@@ -46,6 +46,8 @@ G.View = class {
       case 'spark': this.puff(e.x, e.y, 2, '#fff', 60, 4); break;
       case 'ouch': P('ouch'); jolt(9); this.red = .35; this.add({ k: 'num', x: e.x, y: e.y - 45, s: '-' + e.d, me: 1, life: .7 }); break;
       case 'sting': P('hit'); this.red = Math.max(this.red, .12); this.add({ k: 'num', x: e.x + (Math.random() - .5) * 18, y: e.y - 14, s: '-' + e.d, me: 1, life: .55 }); break; // 대결에서 내가 맞았을 때
+      case 'slash': P(e.k); this.add({ k: 'slash', x: e.x, y: e.y, a: e.a, r: e.r, arc: e.arc, w: e.width, col: G.blade(e.k).colors[0], life: .16 }); if (e.k === 'hammer') jolt(7); break;
+      case 'part': P('part'); this.add({ k: 'num', x: e.x, y: e.y - 20, s: '+' + e.text, big: 1, life: .9 }); break;
       case 'round': P('warn'); this.toast(e.text, 1); break;
       case 'nuke': P('nuke'); this.white = .5; jolt(14); break;
       case 'fall': P('fall'); this.toast('앗, 떨어졌다!'); break;
@@ -90,10 +92,14 @@ G.View = class {
         if (hide) g.globalAlpha = .55; g.drawImage(o.s, o.i * C - 8, o.j * C + C + 8 - o.s.h, o.s.w, o.s.h); g.globalAlpha = 1;
       } else if (o.e) this.robot(g, o.e);
       else if (o.f) { const q = o.f.p, u = o.f.guns[o.f.cur].g; A.hero(g, q.x, q.y, { suit: true, aim: q.aim, walk: q.walk, moving: Math.hypot(q.vx, q.vy) > 25, z: 0, kick: q.kick, shape: u.shape, dual: u.id === 'dual', colors: this.foeColors[u.id] }); }
-      else A.hero(g, p.x, p.y, { aim: p.aim, walk: p.walk, moving: Math.hypot(p.vx, p.vy) > 25, z: p.z, kick: p.kick, blink: p.inv > 0 && (this.time * 12 | 0) % 2, shape: gun.shape, dual: gun.id === 'dual', colors: this.colors[gun.id] });
+      else A.hero(g, p.x, p.y, { ...this.swing(), aim: p.aim, walk: p.walk, moving: Math.hypot(p.vx, p.vy) > 25, z: p.z, kick: p.kick, blink: p.inv > 0 && (this.time * 12 | 0) % 2, shape: gun.shape, dual: gun.id === 'dual', colors: this.colors[gun.id] });
     }
     this.weapons(g, vis); this.effects(g, dt); if (!w.over) this.bars(g);
     this.overlay(g, dt, k, b);
+  }
+  swing() { // 칼 모드: 휘두르는 동안 무기가 돈다
+    const w = this.w, b = w.blade, t = w.p.swing; if (!b || !(t > 0)) return b && !b.width ? { swing: w.flip ? 1.1 : -1.1 } : null;
+    const f = 1 - t / .16; return b.width ? { push: Math.sin(f * Math.PI) * 34 } : { swing: (w.flip ? 1 : -1) * (f * 2 - 1) * Math.min(1.5, b.arc / 2) };
   }
   tiles(g, list, i0, i1, j0, j1) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -170,6 +176,12 @@ G.View = class {
       if ((f.life -= dt) <= 0) continue; this.fx[j++] = f; const a = f.life / f.t0; g.globalAlpha = 1;
       if (f.k === 'puff') { f.x += f.vx * dt; f.y += f.vy * dt; g.globalAlpha = a * .9; A.dot(g, f.x, f.y, f.r * (1.5 - a * .6), f.col, 0); }
       else if (f.k === 'bit') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 700 * dt; g.save(); g.translate(f.x, f.y); g.rotate(f.a + f.life * 14); A.box(g, -4, -4, 8, 8, 2, f.col, 2); g.restore(); }
+      else if (f.k === 'slash') {
+        g.save(); g.translate(f.x, f.y - 4); g.rotate(f.a); g.globalAlpha = a * .75;
+        if (f.w) { g.fillStyle = f.col; g.beginPath(); g.moveTo(10, -f.w * .3 * a); g.lineTo(f.r, 0); g.lineTo(10, f.w * .3 * a); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(20, -3); g.lineTo(f.r, 0); g.lineTo(20, 3); g.fill(); }
+        else { const h = Math.min(Math.PI, f.arc / 2); for (const [q, c] of [[.42, f.col], [.16, '#fff']]) { g.beginPath(); g.arc(0, 0, f.r, -h, h); g.arc(0, 0, f.r * (1 - q * a), h, -h, true); g.fillStyle = c; g.fill(); } }
+        g.restore();
+      }
       else if (f.k === 'flash') { A.dot(g, f.x, f.y - 2, f.r, '#ffb52e', 0); A.dot(g, f.x, f.y - 2, f.r * .55, '#fff', 0); }
       else if (f.k === 'boom') { g.globalAlpha = a; A.dot(g, f.x, f.y, f.r * (1.05 - a * .5), '#ff8b2e', 0); A.dot(g, f.x, f.y, f.r * (.8 - a * .3), '#ffe88a', 0); g.lineWidth = 5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(f.x, f.y, f.r * (1.1 - a * .4), 0, TAU); g.stroke(); }
       else if (f.k === 'arc') { const n = 7, r = () => (Math.random() - .5) * 26; g.beginPath(); g.moveTo(f.x, f.y); for (let i = 1; i < n; i++) g.lineTo(f.x + (f.x2 - f.x) * i / n + r(), f.y + (f.y2 - f.y) * i / n + r()); g.lineTo(f.x2, f.y2); g.strokeStyle = '#2f9ee0'; g.lineWidth = (f.w || 4) + 4; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = f.w || 3; g.stroke(); }
