@@ -2,7 +2,7 @@
  "id": "./",
  "name": "군림 전사",
  "short_name": "군림 전사",
- "description": "몰려오는 로봇을 물리치고 보스를 잡는 게임. 제작자 손준.",
+ "description": "몰려오는 로봇을 물리치고 보스를 잡는 게임. 제작자 손준호.",
  "lang": "ko",
  "start_url": "./",
  "scope": "./",
