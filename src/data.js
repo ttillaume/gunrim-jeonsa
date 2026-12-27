@@ -115,6 +115,22 @@ G.BOSSES = [
   { name: '레이저 탑이', hp: 8700, speed: 48, r: 50, dmg: 18 },
 ];
 
+// 1:1 대결 (src/duel.js). 총 세기는 같고, 체력이 많아서 한 판이 오래갑니다.
+G.DUEL = {
+  hp: 420, wins: 2, time: 60, ready: 2, rest: 1.8, // 먼저 2판을 이기면 승리, 한 판 60초
+  heartEvery: 14, heal: 90,
+  coins: { easy: [25, 10], normal: [40, 15], hard: [60, 20] }, // [이겼을 때, 졌을 때]
+  homing: .8, // 따라가는 총알이 꺾는 정도 (모험에서는 8)
+  power: { pistol: 1.49, smg: 1.36, dual: 1.27, shotgun: 2.8, ice: 1.39, sniper: 0.9, rocket: 1.41, thunder: 1.03, custom: 1.1, rifle: 1.03, revolver: 1.09, spr15: 1.02, ots14: 1.44, qbu88: 0.93, a9a91: 0.84, howa20: 0.93, sig552: 1, ace32: 1, la84: 0.55, hk433: 0.84, qlu11: 0.87, rpg: 1.02, dzj08: 0.92, vector: 1.16, scorpion: 0.92, m134: 1.34, gang: 0.73, scarl: 0.86, ak24: 0.89, k2: 0.56, k2c1: 0.44 }, // 대결에서만 쓰는 총 세기 보정
+  names: ['번개', '호랑이', '감자', '우주', '펭귄', '로켓', '공룡', '젤리'],
+  // err 조준 흔들림, react 보고 나서 쏘기까지, turn 돌아보는 빠르기, dodge 피하기, wit 눈치, rest 쏘다 쉬기, lead 앞질러 쏘기
+  bots: {
+    easy:   { think: .34, err: .3,  react: .6,  turn: 3.5, dodge: .1, wit: .2, rest: .4,  lead: 0,  wander: 4 },
+    normal: { think: .22, err: .15, react: .35, turn: 6,   dodge: .4, wit: .5, rest: .15, lead: .5, wander: 2 },
+    hard:   { think: .13, err: .07, react: .18, turn: 10,  dodge: .8, wit: .9, rest: 0,   lead: .9, wander: 1 },
+  },
+};
+
 // 레벨업 때 고르는 카드. 장비는 5레벨 + 짝꿍 능력이 있으면 진화합니다.
 G.MAX_GADGETS = 4;
 G.SKILLS = {

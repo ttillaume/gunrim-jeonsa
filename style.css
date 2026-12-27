@@ -28,6 +28,9 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 .dock button{box-shadow:none}
 .dock nav{display:flex;flex-wrap:wrap;gap:10px}
 .dock nav button{min-height:56px;display:flex;align-items:center;gap:8px;background:var(--paper)}
+.dock nav .vs{background:#2f6be0;color:#fff;border-color:#fff}
+.duel #xpbar span,.duel #xp{visibility:hidden}
+#stats #killsName{background:none;padding:0}
 #equipPics{display:flex}
 #equipPics img{height:34px}
 #boxBadge{background:var(--red);color:#fff;border-radius:9px;padding:2px 9px;font-size:14px}
@@ -148,6 +151,7 @@ dd{margin:0}
 @media(max-width:900px){
 .dock{flex-direction:column;align-items:stretch;padding:14px;gap:12px}
 .dock nav{display:grid;grid-template-columns:1fr 1fr}
+.dock nav .vs{grid-column:1/-1;order:9}
 .dock nav button{justify-content:center;min-height:52px;padding:6px 8px;flex-wrap:wrap;gap:2px 8px;line-height:1.2}
 #equipPics img{height:24px}
 .go button{flex:1}
@@ -181,9 +185,12 @@ dd{margin:0}
 .dock{min-height:0;padding:10px 16px;flex-direction:row;align-items:center}
 .dock nav{display:flex;flex-wrap:nowrap}
 .dock nav button{min-height:46px}
-#boxBadge{display:none}
+#boxBadge,#equipPics{display:none}
+.dock nav{gap:7px}
+.dock nav button{padding:6px 10px}
 #poster{height:calc(100% - 70px)}
 #boss{width:min(420px,46vw)}
+.duel #boss{display:none}
 #home h1{top:14px;font-size:44px}
 #home .by{top:68px;font-size:15px}
 .start{font-size:28px;padding:6px 22px}

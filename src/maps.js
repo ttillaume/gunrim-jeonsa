@@ -45,6 +45,13 @@ G.buildArena = kind => { // 둥근 바닥 + 두꺼운 벽, 그 바깥은 허공
   return m;
 };
 
+G.buildDuel = kind => { // 대결장: 보스전 공간에 숨을 곳을 더 놓는다. 양쪽이 똑같게 좌우 대칭
+  const m = G.buildArena(kind), P = [[[2, 2, 2], [5, 0, 1]], [[3, 3, 1], [3, 0, 2]], [[2, 4, 1], [4, 1, 2], [0, 1, 1]]][kind];
+  for (const [x, y, v] of P) for (const X of [C + x, C - 1 - x]) for (const Y of [C + y, C - 1 - y]) m[Y * N + X] = v;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (m[y * N + x] === 1 && !m[y * N + N - 1 - x]) m[y * N + N - 1 - x] = 1;
+  return m;
+};
+
 G.solid = v => v === 1 || v === 2;
 G.buildMap = id => {
   const def = G.MAPS[id - 1], m = new Uint8Array(N * N);

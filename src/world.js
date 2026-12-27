@@ -7,6 +7,7 @@ const hyp = Math.hypot;
 G.World = class {
   constructor({ map = 1, level = 'normal', guns = ['pistol'], custom = null, seed = Date.now() }) {
     this.def = G.MAPS[map - 1]; this.tiles = G.buildMap(map); this.look = this.def; this.diff = G.LEVELS[level]; this.level = level;
+    this.homing = 8; // 따라가는 총알이 1초에 꺾는 각도
     this.R = G.rng(seed); this.t = 0; this.ev = [];
     this.p = { x: SIZE / 2, y: SIZE / 2, vx: 0, vy: 0, r: G.PLAYER.r, hp: 100, aim: 0, inv: 1, z: 0, air: 0, jumpCd: 0, walk: 0 };
     this.guns = guns.map(id => {
@@ -220,7 +221,7 @@ G.World = class {
   }
   stepBullets(dt) {
     for (const b of this.bullets) {
-      if (b.feat === 'homing' || b.also === 'homing' || b.home) { const e = this.nearest(b.x, b.y, 230, b.seen); if (e) { const c = Math.atan2(b.vy, b.vx), w = Math.atan2(e.y - b.y, e.x - b.x), df = Math.atan2(Math.sin(w - c), Math.cos(w - c)), n = c + clamp(df, -8 * dt, 8 * dt); b.vx = Math.cos(n) * b.sp; b.vy = Math.sin(n) * b.sp; } }
+      if (b.feat === 'homing' || b.also === 'homing' || b.home) { const e = this.nearest(b.x, b.y, 230, b.seen); if (e) { const c = Math.atan2(b.vy, b.vx), w = Math.atan2(e.y - b.y, e.x - b.x), df = Math.atan2(Math.sin(w - c), Math.cos(w - c)), n = c + clamp(df, -this.homing * dt, this.homing * dt); b.vx = Math.cos(n) * b.sp; b.vy = Math.sin(n) * b.sp; } }
       const n = Math.max(1, Math.ceil(b.sp * dt / 14));
       for (let i = 0; i < n && !b.dead; i++) {
         const ox = b.x, oy = b.y; b.x += b.vx * dt / n; b.y += b.vy * dt / n; b.left -= b.sp * dt / n;

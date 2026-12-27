@@ -2,7 +2,7 @@
 // node test/sim.test.js bot 5  자동 플레이로 밸런스 측정 (시드 5개)
 // node test/sim.test.js bot 10 pistol,sniper hard  총과 난이도를 골라 측정 (여러 개를 동시에 실행하면 빠름)
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-for (const f of ['data', 'maps', 'world']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8'), f);
+for (const f of ['data', 'maps', 'world', 'duel']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../src', f + '.js'), 'utf8'), f);
 const DT = 1 / 60;
 function bot(o, limit = 330) {
   const w = new G.World(o), R = G.rng(o.seed + 9); let peak = 0, ms = 0, mx = 0, my = 0, f = 0, stuck = 0;
@@ -19,7 +19,17 @@ function bot(o, limit = 330) {
   }
   return { w, peak, ms };
 }
-if (process.argv[2] === 'bot') {
+// 대결: 내 자리에도 AI를 앉혀서 끝까지 싸우게 한다
+function duel(o, mine) {
+  const w = new G.Duel(o); w.auto = new G.Brain(mine, G.rng(o.seed + 5)); let n = 0, ms = 0;
+  while (!w.over && n++ < 60 * 1500) { const t = performance.now(); w.step(DT, {}); ms = Math.max(ms, performance.now() - t); w.ev.length = 0; for (const f of [w, w.foe]) { assert(Number.isFinite(f.p.x + f.p.y + f.p.hp), 'NaN'); assert(Math.hypot(f.p.x - 1280, f.p.y - 1280) < (G.ARENA_R + .8) * 64, '대결장 밖'); } }
+  assert(w.over, '대결이 안 끝남'); return { w, ms };
+}
+if (process.argv[2] === 'duel') { // node test/sim.test.js duel 40 : 봇 실력끼리, 그리고 총마다 승률
+  const n = +process.argv[3] || 40, run = (mine, level, guns) => { let win = 0, t = 0; for (let s = 1; s <= n; s++) { const { w } = duel({ level, guns, seed: s * 31 }, mine); win += w.over === 'win'; t += w.total; } return [Math.round(win / n * 100), Math.round(t / n)]; };
+  for (const a of ['easy', 'normal', 'hard']) console.log(a.padEnd(7), ['easy', 'normal', 'hard'].map(b => `상대 ${b} 승률 ${run(a, b, ['pistol', 'rifle']).join('% ')}초`).join('  '));
+  console.log(G.GUNS.map(g => [g.id, run('normal', 'normal', [g.id])[0]]).sort((a, b) => b[1] - a[1]).map(x => x.join(' ')).join(', '));
+} else if (process.argv[2] === 'bot') {
   const n = +process.argv[3] || 4, guns = (process.argv[4] || 'pistol,shotgun,sniper').split(',');
   for (const level of (process.argv[5] || 'easy,normal,hard').split(',')) for (const g of guns) {
     let win = 0, t = 0, lv = 0, k = 0, c = 0, pk = 0, evo = 0, T = [], bt = 0;
@@ -50,5 +60,8 @@ if (process.argv[2] === 'bot') {
   let worst = 0; for (const d of G.MAPS) { const w = bot({ map: d.id, guns: [G.GUNS[d.id % 9].id, 'pistol'], level: 'easy', seed: d.id }); worst = Math.max(worst, w.ms); }
   { const w = new G.World({ map: 1, seed: 1, guns: ['pistol'] }); for (const k in G.SKILLS) { w.skills[k] = G.SKILLS[k].max || 5; if (G.SKILLS[k].kind === 'gadget') w.evo[k] = true; } w.recalc(); for (let i = 0; i < 60 * 30; i++) { w.step(DT, { fire: true }); if (w.choices) w.choose(0); w.ev.length = 0; } }
   for (const m of [1, 2, 3]) { const w = new G.World({ map: m, seed: 1 }); w.t = 179.9; w.mark = 7; w.hurtP = () => {}; for (let i = 0; i < 60 * 25; i++) { w.step(DT, {}); if (w.choices) w.choose(0); w.ev.length = 0; } assert(w.boss && w.boss.n > 4); w.hurt(w.boss, 1e6); assert.equal(w.over, 'win'); }
+  // 7. 1:1 대결: 모든 총과 대결장, 봇 실력에서 끝까지 진행되고, 대결장은 좌우가 같고 막힌 곳이 없다
+  for (let k = 0; k < 3; k++) { const m = G.buildDuel(k), N = G.N, seen = new Set([20 * N + 13]), q = [...seen]; while (q.length) { const c = q.pop(); for (const j of [c + 1, c - 1, c + N, c - N]) if (!seen.has(j) && !G.solid(m[j])) { assert.equal(m[j], 0); seen.add(j); q.push(j); } } assert.equal(seen.size, m.filter(v => v === 0).length); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) assert.equal(m[y * N + x], m[y * N + N - 1 - x], '대결장이 비대칭'); }
+  G.GUNS.forEach((g, i) => { const { w, ms } = duel({ level: ['easy', 'normal', 'hard'][i % 3], guns: i % 2 ? [g.id, 'pistol'] : [g.id], custom: { name: 'x', feat: 'chain', shape: 'smg' }, kind: i % 3, seed: i }, 'normal'); worst = Math.max(worst, ms); assert(Math.max(...w.score) === 2 && Math.min(...w.score) < 2); assert(w.coins() > 0); });
   console.log('통과. 가장 느린 한 프레임', worst.toFixed(1), 'ms');
 }

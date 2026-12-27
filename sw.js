@@ -1,7 +1,7 @@
 // 앱으로 설치했을 때 인터넷이 없어도 켜지게 합니다. 인터넷이 되면 늘 새 파일을 먼저 받습니다.
-const NAME = 'gunrim-1';
+const NAME = 'gunrim-2';
 const FILES = ['./', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
-  ...['data', 'maps', 'world', 'drawings', 'art', 'audio', 'render', 'main'].map(n => `src/${n}.js`)];
+  ...['data', 'maps', 'world', 'duel', 'drawings', 'art', 'audio', 'render', 'main'].map(n => `src/${n}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 // 같은 주소(github.io)의 다른 사이트 저장분은 건드리지 않고, 이 게임의 옛 저장분만 지웁니다.
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

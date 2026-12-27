@@ -4,7 +4,7 @@ const A = G.art, $ = s => document.querySelector(s), KEY = 'gun-survivor-v1';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 // ---- 저장 ----
-const fresh = () => ({ v: 1, coins: 100, owned: ['pistol'], equip: ['pistol'], skin: {}, skins: [], dry: 0, dry2: 0, opened: 0, plays: 0, best: {}, map: 0, level: 'easy', auto: true, sound: true, music: true, zoom: 1, custom: { name: '내가 만든 총', shape: 'smg', feat: 'bounce', color: '#ff6f91', color2: '#7ff0ff' } });
+const fresh = () => ({ v: 1, coins: 100, owned: ['pistol'], equip: ['pistol'], skin: {}, skins: [], dry: 0, dry2: 0, opened: 0, plays: 0, best: {}, map: 0, level: 'easy', auto: true, sound: true, music: true, zoom: 1, duel: 'easy', duelWin: 0, duelPlay: 0, custom: { name: '내가 만든 총', shape: 'smg', feat: 'bounce', color: '#ff6f91', color2: '#7ff0ff' } });
 // 저장 코드는 사람이 붙여 넣을 수 있으므로 하나씩 확인하고 받는다
 const clean = o => {
   const s = fresh(); if (!o || typeof o !== 'object') return s;
@@ -16,6 +16,7 @@ const clean = o => {
   for (const k in G.SKINS) { const v = o.skin?.[k]; if (v && s.skins.includes(k + ':' + v)) s.skin[k] = +v; }
   for (const m of G.MAPS) if (Number.isFinite(o.best?.[m.id])) s.best[m.id] = o.best[m.id] | 0;
   if (Object.hasOwn(G.LEVELS, o.level)) s.level = o.level;
+  if (Object.hasOwn(G.LEVELS, o.duel)) s.duel = o.duel; s.duelPlay = num(o.duelPlay, 0, 0, 1e7) | 0; s.duelWin = num(o.duelWin, 0, 0, s.duelPlay) | 0;
   for (const k of ['auto', 'sound', 'music']) if (typeof o[k] === 'boolean') s[k] = o[k];
   const c = o.custom || {}, hex = /^#[0-9a-f]{6}$/i;
   if (typeof c.name === 'string' && c.name.trim()) s.custom.name = c.name.trim().slice(0, 12);
@@ -42,10 +43,12 @@ const home = () => {
   $('#boxBadge').hidden = save.coins < G.BOX.price;
   $('#equipPics').innerHTML = save.equip.map(i => `<img src="${A.gunPic(i, save, 90, 46)}" alt="${esc(gname(i))}">`).join('');
 };
-const start = () => {
+const start = () => play(new G.World({ map: save.map || 1 + (Math.random() * 10 | 0), level: save.level, guns: save.equip, custom: save.custom, seed: Math.random() * 1e9 | 0 }));
+const fight = () => play(new G.Duel({ level: save.duel, guns: save.equip, custom: save.custom, seed: Math.random() * 1e9 | 0 }));
+const play = w => {
   G.sound.init(); closeSheet(); show('play'); paused = ended = fire = false; stick = aimStick = pinch = null; shown = {}; keys.clear();
-  world = new G.World({ map: save.map || 1 + (Math.random() * 10 | 0), level: save.level, guns: save.equip, custom: save.custom, seed: Math.random() * 1e9 | 0 });
-  view = new G.View($('#game'), world, save); view.toast(world.def.name + ': ' + world.def.rule); if (!mx) { mx = innerWidth / 2 + 100; my = innerHeight / 2; }
+  world = w; view = new G.View($('#game'), world, save); if (!w.duel) view.toast(world.def.name + ': ' + world.def.rule);
+  document.body.classList.toggle('duel', !!w.duel); $('#killsName').textContent = w.duel ? '나 : 봇' : '물리친 로봇'; if (!mx) { mx = innerWidth / 2 + 100; my = innerHeight / 2; }
   $('#jump').hidden = !world.def.jump;
   $('#guns').innerHTML = world.guns.map((g, i) => `<button data-gun="${i}" aria-label="${esc(g.g.name)}"><b>${i + 1}</b><img src="${A.gunPic(g.g.id, save, 84, 44)}" alt=""><span></span></button>`).join('');
 };
@@ -74,12 +77,26 @@ const pick = i => { if (!world?.choices?.[i] || performance.now() - cardsAt < 25
 
 // ---- 결과 ----
 const finish = () => {
+  if (world.duel) return finishDuel();
   ended = true; const w = world, c = w.coins(), win = w.over === 'win', id = w.def.id, rec = w.kills > (save.best[id] || 0), m = w.t | 0;
   save.coins += c; save.plays++; if (rec) save.best[id] = w.kills; store(); snd(win ? 'win' : 'lose');
   setTimeout(() => {
     if (world !== w) return;
     sheet(`<h2 class="${win ? 'won' : ''}">${win ? '승리! 보스를 물리쳤다' : '아깝다! 다시 해 보자'}</h2><p class="score"><b>${w.kills}</b>대 물리침${rec ? ' <mark>새 기록</mark>' : ''}</p><p>${w.def.name} · ${G.LEVELS[w.level].name} · ${m / 60 | 0}분 ${m % 60}초 · 레벨 ${w.lv}</p><p class="earn"><img src="${A.pic(A.item.coin)}" alt="">+${c} 코인 <span>모은 코인 ${save.coins}</span></p><div class="row"><button class="big" data-do="start">한 판 더</button>${save.coins >= G.BOX.price ? '<button data-do="box">상자 열기</button>' : ''}<button data-do="home">처음으로</button></div>`);
   }, 1300);
+};
+
+// ---- 1:1 대결 ----
+const duel = () => {
+  tab = 'duel'; const [a, b] = G.DUEL.coins[save.duel];
+  sheet(head('1:1 대결') + `<p>AI 봇과 둘이서만 겨뤄요. 먼저 ${G.DUEL.wins}판을 이기면 승리! 레벨업 카드 없이 총 실력으로 붙어요.</p><h3>봇 실력</h3><div class="seg" role="group" aria-label="봇 실력">${Object.entries(G.LEVELS).map(([k, l]) => `<button data-duel="${k}" aria-pressed="${save.duel === k}">${l.name}</button>`).join('')}</div><h3>내가 들고 갈 총</h3><div class="have">${save.equip.map(i => `<span><img src="${A.gunPic(i, save, 90, 46)}" alt="" style="width:auto">${esc(gname(i))}</span>`).join('')}</div><p>이기면 ${a}코인, 져도 ${b}코인을 받아요. 지금까지 ${save.duelPlay}번 싸워서 ${save.duelWin}번 이겼어요.</p><div class="row"><button class="big" data-do="fight">대결 시작!</button><button data-do="guns">총 바꾸기</button></div>`);
+};
+const finishDuel = () => {
+  ended = true; const w = world, c = w.coins(), win = w.over === 'win'; save.coins += c; save.duelPlay++; if (win) save.duelWin++; store(); snd(win ? 'win' : 'lose');
+  setTimeout(() => {
+    if (world !== w) return;
+    sheet(`<h2 class="${win ? 'won' : ''}">${win ? '대결 승리!' : '아깝다! 다시 붙어 보자'}</h2><p class="score"><b>${w.score[0]} : ${w.score[1]}</b></p><p>AI 봇 ${w.foe.name} · ${G.LEVELS[w.level].name} · ${w.look.name}</p><p class="earn"><img src="${A.pic(A.item.coin)}" alt="">+${c} 코인 <span>모은 코인 ${save.coins}</span></p><div class="row"><button class="big" data-do="fight">다시 대결</button><button data-do="duel">봇 실력 바꾸기</button><button data-do="home">처음으로</button></div>`);
+  }, 900);
 };
 
 // ---- 총 창고 ----
@@ -153,7 +170,7 @@ const paste = () => {
 
 // ---- 버튼 ----
 const DO = {
-  start, home, resume, pause, maps, help, install, copy, paste, close: home, guns: armory, shop: workshop, open: openIt, jump: () => { if (live()) world.jump(); },
+  start, duel, fight, home, resume, pause, maps, help, install, copy, paste, close: home, guns: armory, shop: workshop, open: openIt, jump: () => { if (live()) world.jump(); },
   box: () => { if (world) home(); boxView(); }, reroll: () => { if (world?.choices && world.rerolls > 0) { world.reroll(); cards(); } },
 };
 document.addEventListener('click', e => {
@@ -161,13 +178,14 @@ document.addEventListener('click', e => {
   const again = f => { store(); const y = $('#sheet').scrollTop; f(); $('#sheet').scrollTop = y; };
   if (d.pick != null) return pick(+d.pick);
   if (d.gun != null) { b.blur(); if (live()) +d.gun === world.cur ? world.reload() : world.swap(+d.gun); return; }
-  if (d.do) { if (!['start', 'jump', 'open'].includes(d.do)) snd('click'); if (world) b.blur(); return DO[d.do](); }
+  if (d.do) { if (!['start', 'fight', 'jump', 'open'].includes(d.do)) snd('click'); if (world) b.blur(); return DO[d.do](); }
   if (d.toggle) { const k = d.toggle; save[k] = !save[k]; applySound(); store(); b.setAttribute('aria-pressed', save[k]); b.querySelector('b').textContent = save[k] ? '켜짐' : '꺼짐'; return snd('click'); }
   if (d.equip) { const i = save.equip.indexOf(d.equip); if (i >= 0) save.equip.splice(i, 1); else { if (save.equip.length > 1) save.equip.pop(); save.equip.push(d.equip); } snd(d.equip); return again(armory); }
   if (d.skin) { const [g, i] = d.skin.split(':'); if (+i && !save.skins.includes(d.skin)) { const price = G.skinPrice(g, +i); if (save.coins < price) return; save.coins -= price; save.skins.push(d.skin); snd(price ? 'open' : 'click'); } else snd('click'); save.skin[g] = +i; return again(armory); }
   if (d.c) { const [k, v] = d.c.split(':'); save.custom[k] = v; snd('click'); return again(workshop); }
   if (d.box) { if (opening) return; box = +d.box ? G.BOX2 : G.BOX; snd('click'); return boxView(); }
   if (d.map) { save.map = +d.map; snd('click'); return again(maps); }
+  if (d.duel) { save.duel = d.duel; snd('click'); return again(duel); }
   if (d.level) { save.level = d.level; snd('click'); return again(maps); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'cname') { save.custom.name = e.target.value.trim().slice(0, 12) || '내가 만든 총'; store(); } });
@@ -223,12 +241,16 @@ const input = () => {
 // ---- 반복 ----
 const put = (k, v, f) => { if (shown[k] !== v) { shown[k] = v; f(v); } };
 const hud = () => {
+  if (world.duel) {
+    const w = world, f = w.foe; put('t', w.phase === 'ready' ? w.round + '판' : String(Math.max(0, Math.ceil(w.left))), v => { $('#time').textContent = v; }); put('k', w.score.join(' : '), v => { $('#kills').textContent = v; });
+    put('boss', Math.ceil(f.p.hp / f.st.maxhp * 200), v => { $('#boss').hidden = false; $('#boss b').textContent = 'AI 봇 ' + f.name; $('#boss u').style.width = v / 2 + '%'; });
+  }
   const w = world, b = w.boss, left = Math.max(0, Math.ceil(G.ROUND - w.t));
-  put('t', b ? '보스' : `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, v => { $('#time').textContent = v; });
-  put('k', w.kills, v => { $('#kills').textContent = v; }); put('lv', w.lv, v => { $('#lv').textContent = v; });
+  if (!w.duel) put('t', b ? '보스' : `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`, v => { $('#time').textContent = v; });
+  if (!w.duel) put('k', w.kills, v => { $('#kills').textContent = v; }); put('lv', w.lv, v => { $('#lv').textContent = v; });
   put('xp', Math.min(100, w.xp / G.xpNeed(w.lv) * 100 | 0), v => { $('#xp').style.width = v + '%'; });
   put('hp', Math.ceil(w.p.hp) + ' / ' + w.st.maxhp, v => { $('#hp').textContent = v; });
-  put('boss', b && !b.dead ? Math.ceil(b.hp / b.max * 200) : -1, v => { $('#boss').hidden = v < 0; if (v >= 0) { $('#boss b').textContent = G.BOSSES[b.kind].name; $('#boss u').style.width = v / 2 + '%'; } });
+  if (!w.duel) put('boss', b && !b.dead ? Math.ceil(b.hp / b.max * 200) : -1, v => { $('#boss').hidden = v < 0; if (v >= 0) { $('#boss b').textContent = G.BOSSES[b.kind].name; $('#boss u').style.width = v / 2 + '%'; } });
   w.guns.forEach((g, i) => put('g' + i, (i === w.cur) + '|' + (g.rel > 0 ? '장전 중' : g.ammo + ' / ' + w.magOf(g)), v => { const [on, s] = v.split('|'), el = $('#guns').children[i]; el.setAttribute('aria-pressed', on); el.lastElementChild.textContent = s; }));
 };
 const pads = () => {

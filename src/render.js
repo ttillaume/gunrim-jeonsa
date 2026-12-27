@@ -11,6 +11,7 @@ G.View = class {
     this.scene();
     this.cx = world.p.x; this.cy = world.p.y;
     this.colors = {}; for (const g of world.guns) this.colors[g.g.id] = A.colors(g.g.id, save);
+    if (world.foe) { this.foeColors = {}; for (const g of world.foe.guns) this.foeColors[g.g.id] = G.SKINS[g.g.id][world.foe.skins[g.g.id]].slice(1); }
     this.size();
   }
   scene() { this.ground = A.ground(this.w.look, this.w.tiles); this.th = A.theme(this.w.look); this.fx = []; }
@@ -31,7 +32,7 @@ G.View = class {
     const P = n => G.sound.play(n), jolt = n => { this.shake = Math.max(this.shake, n); };
     for (const e of ev) switch (e.t) {
       case 'shot': {
-        P(e.gun); const p = this.w.p, m = A.muzzle[e.shape] * .8, heavy = ['shotgun', 'sniper', 'rocket'].includes(e.gun) || G.gun(e.gun).heavy;
+        P(e.gun); const p = e.by || this.w.p, m = A.muzzle[e.shape] * .8, heavy = ['shotgun', 'sniper', 'rocket'].includes(e.gun) || G.gun(e.gun).heavy;
         this.add({ k: 'flash', x: p.x + Math.cos(p.aim) * (13 + m), y: p.y + Math.sin(p.aim) * (9 + m), r: heavy ? 20 : 12, life: .05 }); if (heavy) jolt(4); break;
       }
       case 'hit': P('hit'); if (this.fx.length < 260) this.add({ k: 'num', x: e.x + (Math.random() - .5) * 18, y: e.y - 14, s: e.d, big: e.big, life: .55 }); break;
@@ -44,6 +45,8 @@ G.View = class {
       case 'bolt': P('bolt'); this.add({ k: 'arc', x: e.x + 50, y: e.y - 460, x2: e.x, y2: e.y, w: 7, life: .2 }); this.add({ k: 'boom', x: e.x, y: e.y, r: 34, life: .2 }); break;
       case 'spark': this.puff(e.x, e.y, 2, '#fff', 60, 4); break;
       case 'ouch': P('ouch'); jolt(9); this.red = .35; this.add({ k: 'num', x: e.x, y: e.y - 45, s: '-' + e.d, me: 1, life: .7 }); break;
+      case 'sting': P('hit'); this.red = Math.max(this.red, .12); this.add({ k: 'num', x: e.x + (Math.random() - .5) * 18, y: e.y - 14, s: '-' + e.d, me: 1, life: .55 }); break; // 대결에서 내가 맞았을 때
+      case 'round': P('warn'); this.toast(e.text, 1); break;
       case 'nuke': P('nuke'); this.white = .5; jolt(14); break;
       case 'fall': P('fall'); this.toast('앗, 떨어졌다!'); break;
       case 'evolve': P('evolve'); this.white = .35; this.toast(e.text, 1); break;
@@ -78,14 +81,15 @@ G.View = class {
       else { g.globalAlpha = .4; A.dot(g, i.x, i.y, 21 + Math.sin(this.time * 6) * 3, '#fff', 0); g.globalAlpha = 1; A.put(g, A.item[i.k], i.x, y); }
     }
     // 앞뒤 순서대로 캐릭터와 벽
-    for (const e of w.enemies) if (vis(e, 110)) list.push({ y: e.y + (e.type === 'boss' ? 30 : e.r * .7), e });
-    list.push({ y: p.y + 12, p }); list.sort((a, c) => a.y - c.y);
+    for (const e of w.enemies) if (!e.rival && vis(e, 110)) list.push({ y: e.y + (e.type === 'boss' ? 30 : e.r * .7), e });
+    if (!p.out) list.push({ y: p.y + 12, p }); if (w.foe && !w.foe.p.out) list.push({ y: w.foe.p.y + 12, f: w.foe }); list.sort((a, c) => a.y - c.y);
     const gun = w.guns[w.cur].g;
     for (const o of list) {
       if (o.s) { // 벽 뒤에 내가 있으면 벽을 비쳐 보이게
         const hide = o.i * C - 30 < p.x && o.i * C + C + 30 > p.x && p.y < o.j * C + 10 && p.y > o.j * C - 62;
         if (hide) g.globalAlpha = .55; g.drawImage(o.s, o.i * C - 8, o.j * C + C + 8 - o.s.h, o.s.w, o.s.h); g.globalAlpha = 1;
       } else if (o.e) this.robot(g, o.e);
+      else if (o.f) { const q = o.f.p, u = o.f.guns[o.f.cur].g; A.hero(g, q.x, q.y, { suit: true, aim: q.aim, walk: q.walk, moving: Math.hypot(q.vx, q.vy) > 25, z: 0, kick: q.kick, shape: u.shape, dual: u.id === 'dual', colors: this.foeColors[u.id] }); }
       else A.hero(g, p.x, p.y, { aim: p.aim, walk: p.walk, moving: Math.hypot(p.vx, p.vy) > 25, z: p.z, kick: p.kick, blink: p.inv > 0 && (this.time * 12 | 0) % 2, shape: gun.shape, dual: gun.id === 'dual', colors: this.colors[gun.id] });
     }
     this.weapons(g, vis); this.effects(g, dt); if (!w.over) this.bars(g);
@@ -112,11 +116,12 @@ G.View = class {
     }
     if (b && b.mode === 'aim') { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = 'rgba(232,40,40,.35)'; g.fillRect(0, -b.r, 480, b.r * 2); g.restore(); }
     for (const e of w.enemies) if (e.fuse != null) { g.globalAlpha = .3; A.dot(g, e.x, e.y, 88 * (1 - e.fuse / .65 * .4), '#e8452c', 0); g.globalAlpha = 1; }
-    g.fillStyle = 'rgba(30,15,20,.22)'; for (const e of w.enemies) if (vis(e, 60)) { g.beginPath(); g.ellipse(e.x, e.y + e.r * .75, e.r * .95, e.r * .4, 0, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(30,15,20,.22)'; for (const e of w.enemies) if (!e.rival && vis(e, 60)) { g.beginPath(); g.ellipse(e.x, e.y + e.r * .75, e.r * .95, e.r * .4, 0, 0, TAU); g.fill(); }
   }
   weapons(g, vis) {
     const w = this.w, B = A.bul, at = (x, y, a, f) => { g.save(); g.translate(x, y); g.rotate(a); f(); g.restore(); };
-    for (const u of w.bullets) if (vis(u, 40)) at(u.x, u.y - 6, Math.atan2(u.vy, u.vx), () => {
+    if (w.foe) { g.globalAlpha = .55; for (const u of w.foe.bullets) if (vis(u, 40)) A.dot(g, u.x, u.y - 6, 9, '#ff3d3d', 0); g.globalAlpha = 1; } // 상대 총알은 빨간 빛
+    for (const u of w.foe ? w.bullets.concat(w.foe.bullets) : w.bullets) if (vis(u, 40)) at(u.x, u.y - 6, Math.atan2(u.vy, u.vx), () => {
       const s = u.gun === 'shark' ? B.shark : u.gun === 'missile' || u.feat === 'explode' ? B.rocket : u.gun === 'sniper' || u.gun === 'qbu88' || u.gun === 'k2' ? B.long : u.gun === 'shotgun' ? B.pellet : u.feat === 'freeze' ? B.ice : u.feat === 'chain' ? B.arc : B.ball;
       if (u.gun === 'shark' && u.vx < 0) g.scale(1, -1); A.put(g, s, 0, 0, u.gun === 'drone' ? .7 : 1);
     });
@@ -127,9 +132,13 @@ G.View = class {
     for (const u of w.ebullets) if (vis(u, 20)) A.put(g, B.enemy, u.x, u.y - 4);
   }
   bars(g) { // 내 체력과 재장전
-    const w = this.w, p = w.p, f = p.hp / w.st.maxhp, c = w.guns[w.cur];
+    const w = this.w; if (!w.p.out) this.bar(g, w, w.p.hp / w.st.maxhp > .5 ? '#5fd35a' : w.p.hp / w.st.maxhp > .25 ? '#ffb52e' : '#ff4b3a');
+    if (w.foe && !w.foe.p.out) this.bar(g, w.foe, '#ff4b3a');
+  }
+  bar(g, w, color) {
+    const p = w.p, f = p.hp / w.st.maxhp, c = w.guns[w.cur];
     g.fillStyle = INK; g.beginPath(); g.roundRect(p.x - 25, p.y + 24, 50, 9, 4); g.fill();
-    g.fillStyle = f > .5 ? '#5fd35a' : f > .25 ? '#ffb52e' : '#ff4b3a'; g.beginPath(); g.roundRect(p.x - 23, p.y + 26, Math.max(2, 46 * f), 5, 2.5); g.fill();
+    g.fillStyle = color; g.beginPath(); g.roundRect(p.x - 23, p.y + 26, Math.max(2, 46 * f), 5, 2.5); g.fill();
     if (c.rel > 0) { g.fillStyle = INK; g.fillRect(p.x - 25, p.y + 35, 50, 6); g.fillStyle = '#fff'; g.fillRect(p.x - 24, p.y + 36, 48 * Math.max(0, 1 - c.rel / (c.g.reload * w.st.reload)), 4); }
   }
   overlay(g, dt, k, b) {
@@ -137,14 +146,14 @@ G.View = class {
     if (w.p.burn > 0) { g.fillStyle = 'rgba(255,90,20,.22)'; g.fillRect(0, 0, W, H); }
     if ((this.red -= dt) > 0) { g.strokeStyle = `rgba(230,30,30,${this.red * 2})`; g.lineWidth = 36; g.strokeRect(0, 0, W, H); }
     if ((this.white -= dt) > 0) { g.fillStyle = `rgba(255,255,255,${Math.min(.7, this.white * 1.6)})`; g.fillRect(0, 0, W, H); }
-    for (const o of [...w.items.filter(i => i.k === 'chest'), ...(b ? [b] : [])]) { // 화면 밖 보물상자와 보스 방향
+    for (const o of [...w.items.filter(i => i.k === 'chest'), ...(b ? [b] : []), ...(w.foe && !w.foe.p.out ? [w.foe.p] : [])]) { // 화면 밖 보물상자와 보스 방향
       const x = (o.x - this.cx) * k, y = (o.y - this.cy) * k, X = W / 2 - 34, Y = H / 2 - 95; if (Math.abs(x) < X && Math.abs(y) < Y) continue;
-      const f = Math.min(X / (Math.abs(x) || 1), Y / (Math.abs(y) || 1)); g.save(); g.translate(W / 2 + x * f, H / 2 + y * f); g.rotate(Math.atan2(y, x)); A.poly(g, [[-10, -12], [16, 0], [-10, 12]], o === b ? '#e8452c' : '#ffd02e', 3); g.restore();
+      const f = Math.min(X / (Math.abs(x) || 1), Y / (Math.abs(y) || 1)); g.save(); g.translate(W / 2 + x * f, H / 2 + y * f); g.rotate(Math.atan2(y, x)); A.poly(g, [[-10, -12], [16, 0], [-10, 12]], o.k === 'chest' ? '#ffd02e' : '#e8452c', 3); g.restore();
     }
     const m = this.msg; if (!m || w.choices || (m.t -= dt) <= 0) return;
     let f = m.big ? 44 : 30; g.textAlign = 'center'; g.lineJoin = 'round'; g.globalAlpha = Math.max(0, Math.min(1, m.t * 3, (2.4 - m.t) * 8));
     do g.font = `${f}px ${FONT}`; while (g.measureText(m.s).width > W - 32 && --f > 14);
-    const y = H * (w.boss && H < 800 ? .75 : .27); // 작은 화면의 보스전에서는 체력 막대에 가리지 않게 아래로
+    const y = H * ((w.boss || w.duel) && H < 800 ? .75 : .27); // 작은 화면의 보스전에서는 체력 막대에 가리지 않게 아래로
     g.lineWidth = 9; g.strokeStyle = INK; g.strokeText(m.s, W / 2, y); g.fillStyle = m.big ? '#ffd02e' : '#fff'; g.fillText(m.s, W / 2, y); g.globalAlpha = 1;
   }
   robot(g, e) {

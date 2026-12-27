@@ -16,6 +16,7 @@
 | 아이가 스케치북에 그린 총 23자루의 선 | `src/drawings.js` |
 | 총소리와 음악 | `src/audio.js` |
 | 로봇 등장 순서, 보스 행동 등 규칙 | `src/world.js` |
+| 1:1 대결 규칙과 AI 봇 (숫자는 `src/data.js`의 `G.DUEL`) | `src/duel.js` |
 | 화면 그리기 / 메뉴와 조작 | `src/render.js` / `src/main.js` |
 
 숫자를 바꾼 뒤에는 검사합니다.

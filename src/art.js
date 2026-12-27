@@ -56,11 +56,11 @@ A.hero = (g, x, y, o) => {
   dot(g, -7, 13 + step * 4 + bob, 6, '#3a3f58', 2.5, 4.5); dot(g, 7, 13 - step * 4 + bob, 6, '#3a3f58', 2.5, 4.5);
   if (s < -.25) gun();
   if (s > -.3) box(g, -c * 10 - 9, -8, 18, 18, 6, '#2f7f78');           // 가방
-  box(g, -13, -8, 26, 21, 9, '#e8452c'); box(g, -13, 4, 26, 5, 0, '#ffd02e', 2);
+  box(g, -13, -8, 26, 21, 9, o.suit ? '#2f6be0' : '#e8452c'); box(g, -13, 4, 26, 5, 0, '#ffd02e', 2);
   if (s <= -.3) box(g, -c * 10 - 9, -9, 18, 18, 6, '#2f7f78');
-  dot(g, 0, -17, 17, '#ffd9b0', 2.8, 15.5);                                  // 얼굴
+  dot(g, 0, -17, 17, o.suit ? '#cfd8e0' : '#ffd9b0', 2.8, 15.5);                                  // 얼굴
   if (s > -.55) { const ex = c * 9, ey = -14 + s * 4; for (const q of [-1, 1]) { const X = ex + q * 5.5 * (1 - Math.abs(c) * .35); if (Math.abs(X) < 15) { dot(g, X, ey, 2.7, INK, 0, 3.6); dot(g, X + .9, ey - 1.3, 1, '#fff', 0); } } g.beginPath(); g.arc(ex, ey + 5, 2.8, .2, Math.PI - .2); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke(); }
-  g.beginPath(); g.moveTo(-18, -19); g.bezierCurveTo(-19, -39, 19, -39, 18, -19); g.quadraticCurveTo(0, -25 + s * 3 + (s < -.55 ? 13 : 0), -18, -19); g.closePath(); g.fillStyle = '#ffd02e'; g.fill(); g.lineWidth = 2.8; g.strokeStyle = INK; g.stroke(); // 헬멧
+  g.beginPath(); g.moveTo(-18, -19); g.bezierCurveTo(-19, -39, 19, -39, 18, -19); g.quadraticCurveTo(0, -25 + s * 3 + (s < -.55 ? 13 : 0), -18, -19); g.closePath(); g.fillStyle = o.suit ? '#4a4266' : '#ffd02e'; g.fill(); g.lineWidth = 2.8; g.strokeStyle = INK; g.stroke(); // 헬멧. suit는 대결 상대(AI 봇)
   if (s > -.55) { const gx = c * 7; box(g, gx - 10, -31 + s * 2, 9, 7, 3, '#7fe0f0', 2); box(g, gx + 1, -31 + s * 2, 9, 7, 3, '#7fe0f0', 2); }
   if (s >= -.25) gun();
   g.restore();
