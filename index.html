@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>군림 전사 (군림전사) - 무료 로봇 슈팅 게임</title>
+<meta name="description" content="군림 전사(군림전사)는 몰려오는 로봇을 물리치며 3분을 버티고 보스와 싸우는 무료 브라우저 게임입니다. 제작자 손준.">
+<meta name="author" content="손준">
+<meta property="og:title" content="군림 전사">
+<meta property="og:description" content="로봇 떼를 물리치고 보스를 잡는 무료 브라우저 게임. 제작자 손준.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ttillaume.github.io/gunrim-jeonsa/">
+<meta property="og:image" content="https://ttillaume.github.io/gunrim-jeonsa/icon-512.png">
+<link rel="canonical" href="https://ttillaume.github.io/gunrim-jeonsa/">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a2024">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "군림 전사", "alternateName": "군림전사", "url": "https://ttillaume.github.io/gunrim-jeonsa/", "image": "https://ttillaume.github.io/gunrim-jeonsa/icon-512.png", "inLanguage": "ko", "genre": "액션", "author": {"@type": "Person", "name": "손준"}, "gamePlatform": ["PC", "iPhone", "Android"], "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
+<meta name="claude:search" content="군림전사. 몰려오는 로봇을 총으로 물리치며 3분을 버티는 한국어 브라우저 게임. 뱀파이어 서바이버류 액션으로, 레벨업 카드로 장비를 키우고 진화시킨 뒤 보스와 싸운다. 맵 10개, 아이가 직접 그린 총을 포함한 총 31종, 확률 상자, 총 꾸미기 공방이 있고 노란 장난감 포장 같은 화면이다. PC와 휴대폰 모두 가능.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&amp;family=Jua&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="군림 전사">
+</head>
+<body data-screen="home">
+<main id="home">
+  <canvas id="poster" aria-hidden="true"></canvas>
+  <h1>군림 전사</h1>
+  <p class="by">제작자 손준</p>
+  <span class="coin top"><i></i><span id="coins">0</span></span>
+  <div class="dock">
+    <nav>
+      <button data-do="guns"><span id="equipPics"></span>총 창고</button>
+      <button data-do="box">총 상자<b id="boxBadge" hidden>열 수 있어요</b></button>
+      <button data-do="shop">총 공방</button>
+      <button data-do="help">조작과 설정</button>
+    </nav>
+    <div class="go">
+      <button data-do="maps" class="where"><span id="mapName"></span><span id="levelName"></span></button>
+      <button data-do="start" class="start">출동!</button>
+    </div>
+  </div>
+</main>
+<section id="play">
+  <canvas id="game" aria-label="게임 화면"></canvas>
+  <div id="xpbar"><u id="xp"></u><span>레벨 <b id="lv">1</b></span></div>
+  <div id="stats"><span>물리친 로봇 <b id="kills">0</b></span><span>체력 <b id="hp"></b></span></div>
+  <div id="time" role="timer">3:00</div>
+  <button id="pause" data-do="pause">멈춤</button>
+  <div id="boss" hidden><b></b><i><u></u></i></div>
+  <div id="guns"></div>
+  <button id="jump" data-do="jump" hidden>뛰기</button>
+  <div class="pad" id="pad" hidden><i></i></div>
+  <div class="pad" id="pad2" hidden><i></i></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<script src="src/data.js"></script>
+<script src="src/maps.js"></script>
+<script src="src/world.js"></script>
+<script src="src/drawings.js"></script>
+<script src="src/art.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
